@@ -1,167 +1,68 @@
-# Expense Tracker - Python-Based Personal Finance Analysis Tool
+# Expense Tracker
 
-## Project Overview
+Expense Tracker is a Python desktop app for recording expenses and reviewing spending by category. It was developed during an undergraduate internship at K. J. Somaiya College of Engineering. The app uses Tkinter for the interface, MySQL for storage, and Matplotlib for the spending chart.
 
-The Expense Tracker is a Python-based desktop application developed as part of an SY internship under the Department of Information Technology at K. J. Somaiya College of Engineering. It enables users to record, manage, and analyze personal financial data using a GUI interface with integrated database support and visualization features.
+## Screenshots
 
-This tool facilitates structured logging of daily expenses and provides meaningful insights through analytical features, bridging the gap between raw data and actionable financial understanding.
+The dashboard and chart use fictional expenses.
 
-## Key Features
+![Expense Tracker dashboard with a data entry form and saved sample expenses](screenshots/dashboard.png)
 
-- GUI-based interface developed using Tkinter
-- Expense logging with the following attributes:
-  - Date
-  - Payee
-  - Category (e.g., Food, Stationery, Fees, Clothing, Others)
-  - Amount
-  - Mode of Payment
-- MySQL database integration with persistent data storage
-- Full CRUD operations: Add, View, Edit, Delete
-- Matplotlib-based visualizations of spending by category
-- Sentence conversion of expenses for easier interpretation
-- Bulk deletion and form field validation features
+![Horizontal bar chart of sample spending totals by category](screenshots/spending-by-category.png)
 
-## Technologies Used
+![Expense Tracker dialog describing a selected expense in a sentence](screenshots/expense-in-words.png)
 
-- Python 3
-- Tkinter (Graphical User Interface)
-- MySQL (Relational Database Management)
-- Matplotlib (Data Visualization)
+## Run locally
 
-## Database Schema
+Use Python 3.11 or later with Tkinter and Docker Compose v2. Run `python3 -m tkinter` to check that Tkinter is available. On Debian or Ubuntu, install `python3-tk` if the check fails.
 
-The application uses a MySQL table named `ExpenseTracker` with the following fields:
-
-| Field           | Type            | Description                       |
-|----------------|------------------|-----------------------------------|
-| ID              | INT (PK, AUTO_INCREMENT) | Unique identifier for each record |
-| Date            | DATE             | Date of the transaction            |
-| Payee           | VARCHAR(255)     | Entity to whom payment is made     |
-| Description     | TEXT             | Category of the expense            |
-| Amount          | FLOAT            | Amount spent                       |
-| ModeOfPayment   | VARCHAR(255)     | Mode used for payment              |
-
-## Installation and Setup
-
-### Prerequisites
-
-- Python 3.x
-- MySQL Server
-- Required Python packages:
-  - `mysql-connector-python`
-  - `matplotlib`
-  - `tkinter`
-  - `tkcalendar`
-  - `Pillow`
-
-### Installation & Setup
-
-#### 1. Clone the Repository
+The shell commands below use Bash. On Windows with Git Bash, activate the virtual environment with `source .venv/Scripts/activate`.
 
 ```bash
-git clone https://github.com/Elysian0987/Expense-Tracker
+git clone https://github.com/samrudhi-builds/Expense-Tracker.git
 cd Expense-Tracker
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-#### 2. Install Required Dependencies
+Set distinct, strong values for `EXPENSE_DB_PASSWORD` and `MYSQL_ROOT_PASSWORD` in `.env`. Shell-safe values such as random hex strings work with the commands below. `EXPENSE_DB_USER` is the dedicated application account. The app reads its connection settings from the environment and `.env` is ignored by Git. If port 3306 is in use, change `EXPENSE_DB_PORT` in `.env`.
 
 ```bash
-pip install mysql-connector-python matplotlib tkcalendar pillow
+docker compose up -d --wait
+set -a
+source .env
+set +a
+unset MYSQL_ROOT_PASSWORD
+python Login.py
 ```
 
-#### 3. Database Setup
+Docker Compose starts MySQL 8.4 on the loopback address and runs [schema.sql](schema.sql) when it creates the data volume. `docker compose stop` stops MySQL while keeping saved expenses in the volume. Run `docker compose up -d --wait` to start it again.
 
-##### Step 1: Create Database
-Connect to your MySQL server and create a new database:
+### Use an existing MySQL server
 
-```sql
-CREATE DATABASE database1;
-```
+For a fresh database, create the database and apply [schema.sql](schema.sql) using an administrator. Give a dedicated application account `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on its `ExpenseTracker` table. Set the `EXPENSE_DB_*` values for that server in `.env`, export them as above, and run `python Login.py`.
 
-##### Step 2: Select Database
-```sql
-USE database1;
-```
+For the original database, back it up before applying [migrate_legacy.sql](migrate_legacy.sql) once as a database administrator. The original descriptions stay available. Existing rows start as **Uncategorized**, and old floating-point amounts are converted to two decimal places. Edit a saved expense to assign its category. If the legacy MySQL password is still in use, rotate it. Older Git commits contain that value.
 
-##### Step 3: Create Table Schema
-Run the following SQL script to create the required table structure:
+## Use the app
 
-```sql
-CREATE TABLE ExpenseTracker (
-    ID INT AUTO_INCREMENT PRIMARY KEY,
-    Date DATE NOT NULL,
-    Payee VARCHAR(255) NOT NULL,
-    Description TEXT,
-    Amount FLOAT NOT NULL,
-    ModeOfPayment VARCHAR(255)
-);
-```
+- Enter a date, payee, category, amount, and payment method. The description is optional. Select **Add expense**.
+- Select a row to view its details, edit it, delete it, or read it as a sentence. **Preview expense sentence** shows the wording for the current form.
+- Select **Spending by category** for totals across all saved expenses. MySQL stores amounts as `DECIMAL(12,2)` and calculates totals before the chart is rendered.
+- **Delete all expenses** asks for confirmation and deletes every expense in the current database.
 
-#### 4. Configure MySQL Credentials
+## Verify the database
 
-Open the `expense_tracker.py` file and update the database connection details with your MySQL credentials:
+[GitHub Actions](https://github.com/samrudhi-builds/Expense-Tracker/actions/workflows/verify.yml) runs the tests against a fresh MySQL database.
 
-```python
-db = mysql.connector.connect(
-    host="localhost",
-    user="your_username",        # Replace with your MySQL username
-    password="your_password",    # Replace with your MySQL password
-    database="database1"
-)
-```
-
-#### 5. Run the Application
-
-```bash
-python expense_tracker.py
-```
-
-## Usage Guide
-
-- Add a new expense by filling in all fields and selecting the appropriate category and payment method.
-- View all expenses in the scrollable table.
-- Edit or delete selected records directly from the table.
-- Use "Convert to Words" to view expense details in natural language before confirming.
-- Use the visualization feature to generate a bar chart of expenses by category.
-- Clear all fields or delete all records using respective actions.
-
-## Learning Outcomes
-
-This project was developed as part of a focused internship module, emphasizing:
-
-- GUI programming using Tkinter
-- Relational database integration using MySQL
-- Data visualization using Matplotlib
-- Real-world software design and development practices
-- Collaborative version control via GitHub
-
-## Future Enhancements
-
-- User authentication and session management
-- Multi-user database support
-- Export data as CSV or PDF
-- Budget limit tracking and alerts
-- Time-series analytics for trends across custom periods
-- Modular code architecture and error logging
+`python -m unittest discover -s tests -v` runs form validation checks. To also run the MySQL integration checks, set `EXPENSE_DB_NAME` to an empty, disposable database whose name ends in `_test` and initialize it with [schema.sql](schema.sql). The integration tests insert and delete records in that database.
 
 ## Acknowledgments
 
 Developed under the guidance of Prof. Vaibhav Chunekar and Prof. Anagha Raich as part of the in-house internship at K. J. Somaiya College of Engineering, Department of Information Technology.
 
-## Contributing
-
-While this project was completed as part of an academic internship, contributions or suggestions for improvement are still welcome.
-
-If you'd like to contribute, please follow these steps:
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/NewFeature`)
-3. Commit your Changes (`git commit -m 'Add some NewFeature'`)
-4. Push to the Branch (`git push origin feature/NewFeature`)
-5. Open a Pull Request
-
 ## License
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-This project is open-source under the terms of the MIT License. See the [LICENSE](LICENSE.md) file for details.
+[MIT](LICENSE.md)
