@@ -1,0 +1,24 @@
+services:
+  db:
+    image: mysql:8.4.11
+    environment:
+      MYSQL_DATABASE: ${EXPENSE_DB_NAME:-expense_tracker}
+      MYSQL_USER: ${EXPENSE_DB_USER:?Set EXPENSE_DB_USER in .env}
+      MYSQL_PASSWORD: ${EXPENSE_DB_PASSWORD:?Set EXPENSE_DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${EXPENSE_DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-expenses.sql:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP --host=127.0.0.1 --user="$${MYSQL_USER}" "$${MYSQL_DATABASE}" -e 'SELECT ID FROM ExpenseTracker LIMIT 0'
+      interval: 3s
+      timeout: 5s
+      retries: 25
+      start_period: 10s
+
+volumes:
+  mysql_data:

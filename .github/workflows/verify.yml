@@ -1,0 +1,56 @@
+name: Verify Expense Tracker
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies and compile Python sources
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python -m py_compile Login.py database.py tests/test_database.py
+      - name: Start a fresh MySQL database
+        run: |
+          umask 077
+          python - <<'PY'
+          from pathlib import Path
+          from secrets import token_hex
+
+          Path(".env").write_text(
+              "EXPENSE_DB_HOST=127.0.0.1\n"
+              "EXPENSE_DB_PORT=33316\n"
+              "EXPENSE_DB_NAME=expense_tracker_test\n"
+              "EXPENSE_DB_USER=expense_ci\n"
+              f"EXPENSE_DB_PASSWORD={token_hex(24)}\n"
+              f"MYSQL_ROOT_PASSWORD={token_hex(24)}\n"
+          )
+          PY
+          docker compose up -d --wait
+      - name: Verify CRUD, validation, and chart totals
+        run: |
+          set -a
+          source .env
+          set +a
+          unset MYSQL_ROOT_PASSWORD
+          python -m unittest discover -s tests -v
+      - name: Remove the temporary database
+        if: always()
+        run: if [ -f .env ]; then docker compose down --volumes; fi
